@@ -577,6 +577,15 @@ pub fn color_image(img: &image::RgbImage) -> egui::ColorImage {
 // Painting helpers
 // ---------------------------------------------------------------------------------------
 
+/// The "DJ" label on the bottom left corner of a cover: the music comes from Spotify's DJ.
+fn dj_badge(painter: &egui::Painter, cover: Rect, size: f32, accent: Color32) {
+    let galley = painter.layout_no_wrap("DJ".into(), FontId::proportional(size), Color32::BLACK);
+    let pad = vec2(size * 0.45, size * 0.2);
+    let rect = Rect::from_min_size(pos2(cover.left() + size * 0.3, cover.bottom() - size * 0.3 - galley.size().y - 2.0 * pad.y), galley.size() + 2.0 * pad);
+    painter.rect_filled(rect, rect.height() / 2.0, accent);
+    painter.galley(rect.min + pad, galley, Color32::BLACK);
+}
+
 /// A corner radius from a theme value. Values bigger than the element give a full round.
 fn corner(radius: f32, rect: Rect) -> CornerRadius {
     let max = (rect.width().min(rect.height()) / 2.0).max(0.0);
@@ -1521,6 +1530,19 @@ impl GuiApp {
     // ---- sidebar ----
 
     /// One entry of the sidebar: an icon and a label, with a bar on the left when active.
+    /// The DJ entry. It is no page, so it is never marked as open: a dot in the accent color
+    /// says that the DJ plays.
+    fn sidebar_dj(&self, ui: &mut egui::Ui) -> egui::Response {
+        let playing = self.app.playing_dj();
+        let hint = if playing { "The DJ is playing. Click to start it again" } else { "Start Spotify's DJ on the Spotify app (without the voice here)" };
+        let resp = self.sidebar_item(ui, Icon::Output, "DJ", false).on_hover_text(hint);
+        if playing {
+            let dot = pos2(resp.rect.right() - 24.0, resp.rect.center().y);
+            ui.painter().circle_filled(dot, 4.0, self.theme.color(&["accent"], Color32::GREEN));
+        }
+        resp
+    }
+
     fn sidebar_item(&self, ui: &mut egui::Ui, icon: Icon, label: &str, active: bool) -> egui::Response {
         let spotube = self.spotube();
         let (full, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if self.sidebar_low { SIDEBAR_ROW_LOW } else { 40.0 }), Sense::click());
@@ -1594,6 +1616,9 @@ impl GuiApp {
             }
             if self.sidebar_item(ui, Icon::Stats, "Stats", self.show_stats).clicked() {
                 self.open_stats();
+            }
+            if self.sidebar_dj(ui).clicked() {
+                actions.push(Action::StartDj);
             }
             ui.add_space(8.0);
             divider(ui);
@@ -1681,6 +1706,9 @@ impl GuiApp {
             }
             if self.sidebar_item(ui, Icon::Stats, "Stats", self.show_stats).clicked() {
                 self.open_stats();
+            }
+            if self.sidebar_dj(ui).clicked() {
+                actions.push(Action::StartDj);
             }
 
             ui.add_space(if low { 4.0 } else { 10.0 });
@@ -2524,6 +2552,9 @@ impl GuiApp {
             None => {
                 ui.painter().rect_filled(cover, 4.0, Color32::from_white_alpha(18));
             }
+        }
+        if self.app.playing_dj() {
+            dj_badge(ui.painter(), cover, 11.0, th.color(&["accent"], Color32::GREEN));
         }
         if self.app.current_track().is_some() {
             let resp = ui.interact(cover, ui.scope_id().with("player cover"), Sense::click()).on_hover_text("Now Playing");

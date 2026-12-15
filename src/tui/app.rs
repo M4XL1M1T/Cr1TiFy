@@ -89,6 +89,8 @@ pub enum MediaKey {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
     Play(PlayTarget),
+    /// Starts Spotify's DJ on a device of the official app (experimental, see `start_dj`).
+    StartDj,
     Pause,
     Next,
     Previous,
@@ -452,6 +454,11 @@ impl App {
 
     pub fn current_track(&self) -> Option<&Track> {
         self.playback.as_ref().and_then(|p| p.item.as_ref())
+    }
+
+    /// Whether the music comes from Spotify's DJ.
+    pub fn playing_dj(&self) -> bool {
+        self.playback.as_ref().and_then(|p| p.context.as_ref()).is_some_and(|c| c.uri == super::DJ_URI)
     }
 
     /// Progress in ms, advanced locally since the last update while playing.
@@ -1271,6 +1278,7 @@ pub mod tests_support {
             }),
             shuffle_state: Some(false),
             repeat_state: Some("off".into()),
+            context: None,
         }
     }
 }
@@ -1340,6 +1348,17 @@ mod tests {
         let mut app = App::new();
         app.handle_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
         assert!(app.quit);
+    }
+
+    #[test]
+    fn the_dj_is_told_by_the_context() {
+        let mut app = App::new();
+        app.apply(Msg::Playback(Some(playing_state())));
+        assert!(!app.playing_dj());
+        let mut state = playing_state();
+        state.context = Some(crate::models::PlayContext { uri: crate::tui::DJ_URI.into() });
+        app.apply(Msg::Playback(Some(state)));
+        assert!(app.playing_dj());
     }
 
     #[test]

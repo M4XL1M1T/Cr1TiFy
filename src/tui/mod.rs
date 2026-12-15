@@ -261,10 +261,28 @@ fn stats_message(result: Result<Stats>) -> Msg {
     }
 }
 
+/// The playlist behind Spotify's DJ. Not part of the official API: Spotify may refuse it, and
+/// only its own apps play the voice between the songs.
+pub const DJ_URI: &str = "spotify:playlist:37i9dQZF1EYkqdzj48dyYq";
+
+/// Starts the DJ on the active device of the official app, else on any other device than the
+/// built-in player (which cannot play it), else wherever Spotify likes.
+async fn start_dj(client: &Client) -> Result<Msg> {
+    let devices = client.devices().await.unwrap_or_default();
+    let official = |d: &&crate::models::Device| d.name != crate::webplayer::DEVICE_NAME && d.id.is_some();
+    let device = devices.iter().filter(official).find(|d| d.is_active).or_else(|| devices.iter().find(official));
+    client.play(crate::models::PlayTarget::Context(DJ_URI.into()), device.and_then(|d| d.id.as_deref())).await?;
+    Ok(Msg::Notice(match device {
+        Some(d) => format!("DJ started on \"{}\"", d.name),
+        None => "DJ started. Open the Spotify app on a phone or PC to hear the voice".into(),
+    }))
+}
+
 /// Performs one action. Loads return the data as a message, commands return nothing.
 async fn execute(client: &Client, action: Action) -> Result<Option<Msg>> {
     match action {
         Action::Play(target) => client.play(target, None).await?,
+        Action::StartDj => return start_dj(client).await.map(Some),
         Action::Pause => client.pause(None).await?,
         Action::Next => client.next(None).await?,
         Action::Previous => client.previous(None).await?,

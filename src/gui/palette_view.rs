@@ -8,6 +8,7 @@ use super::*;
 #[derive(Debug, Clone, PartialEq)]
 pub(super) enum Cmd {
     Home,
+    Dj,
     Library,
     LikedSongs,
     Queue,
@@ -116,6 +117,7 @@ impl GuiApp {
         add(Cmd::Stats, "Open Stats and history");
         add(Cmd::Releases, "Open New releases of followed artists");
         add(Cmd::SpotifyLists, "Spotify's own playlists (Discover Weekly, Daily Mixes)");
+        add(Cmd::Dj, "Start Spotify DJ (experimental, plays on the Spotify app)");
         match self.sleep_at {
             Some(at) => {
                 let left = at.saturating_duration_since(Instant::now()).as_secs().div_ceil(60);
@@ -180,6 +182,7 @@ impl GuiApp {
             Cmd::Stats => self.open_stats(),
             Cmd::Releases => self.open_releases(),
             Cmd::SpotifyLists => self.open_site_page(),
+            Cmd::Dj => actions.push(Action::StartDj),
             Cmd::Sleep(0) => {
                 self.sleep_at = None;
                 self.app.apply(Msg::Notice("Sleep timer is off".into()));

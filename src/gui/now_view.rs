@@ -192,6 +192,9 @@ impl GuiApp {
                 ui.painter().rect_filled(cover, radius, Color32::from_white_alpha(20));
             }
         }
+        if self.app.playing_dj() {
+            super::dj_badge(ui.painter(), cover, (side / 18.0).clamp(12.0, 22.0), th.color(&["accent"], Color32::GREEN));
+        }
 
         let clip = Rect::from_min_max(pos2(left.left() + MARGIN * 0.5, cover.bottom()), pos2(left.right() - MARGIN * 0.5, cover.bottom() + text_h + 30.0));
         let painter = ui.painter().with_clip_rect(clip);

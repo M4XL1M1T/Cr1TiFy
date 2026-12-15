@@ -184,6 +184,15 @@ pub struct PlaybackState {
     pub shuffle_state: Option<bool>,
     #[serde(default)]
     pub repeat_state: Option<String>,
+    /// What the song plays from (album, playlist, artist), when Spotify says.
+    #[serde(default)]
+    pub context: Option<PlayContext>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PlayContext {
+    #[serde(default)]
+    pub uri: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
