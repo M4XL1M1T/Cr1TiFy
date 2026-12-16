@@ -45,8 +45,8 @@ opt-level = 3
 [target.'cfg(windows)'.dependencies]
 # Error dialog and console attach for the window binary, which has no console of its own.
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console", "Win32_UI_WindowsAndMessaging", "Win32_System_Time", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Registry", "Win32_UI_Shell", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi"] }
-# Audio session names for the Windows volume mixer (only the window build uses it).
-windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "UI_Notifications", "Data_Xml_Dom", "Foundation"] }
+# Audio session names for the Windows volume mixer, toasts and the voice of the DJ (only the window build uses it).
+windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "UI_Notifications", "Data_Xml_Dom", "Foundation", "Media_Core", "Media_Playback", "Media_SpeechSynthesis", "Storage_Streams"] }
 
 [target.'cfg(windows)'.build-dependencies]
 # Puts the icon into the .exe.
