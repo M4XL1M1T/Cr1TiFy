@@ -12,6 +12,7 @@ mod artist_view;
 mod audio_name;
 mod cover_colors;
 mod dedup_view;
+mod dj_voice;
 mod smart_view;
 mod eq_view;
 mod home_layout;
@@ -705,6 +706,8 @@ struct GuiApp {
     /// whether the program is really ending, and the tooltip the icon shows.
     keep_in_tray: bool,
     in_tray: bool,
+    /// Announces the songs while Spotify's DJ plays.
+    dj_voice: dj_voice::DjVoice,
     /// Spotify's own playlists, read through the web player (see `site_view`).
     site: site_view::Site,
     /// A notice for each new song while the window is hidden, and the song it was shown for.
@@ -953,6 +956,7 @@ impl GuiApp {
             viz_panel: false,
             keep_in_tray: if cfg!(test) { true } else { tray::load_keep() },
             in_tray: false,
+            dj_voice: dj_voice::DjVoice::load(),
             site: site_view::Site::new(),
             toast_songs: if cfg!(test) { true } else { tray::load_song_toast() },
             toast_last: None,
@@ -1532,10 +1536,22 @@ impl GuiApp {
     /// One entry of the sidebar: an icon and a label, with a bar on the left when active.
     /// The DJ entry. It is no page, so it is never marked as open: a dot in the accent color
     /// says that the DJ plays.
-    fn sidebar_dj(&self, ui: &mut egui::Ui) -> egui::Response {
+    fn sidebar_dj(&mut self, ui: &mut egui::Ui) -> egui::Response {
         let playing = self.app.playing_dj();
-        let hint = if playing { "The DJ is playing. Click to start it again" } else { "Start Spotify's DJ on the Spotify app (without the voice here)" };
+        let hint = if playing { "The DJ is playing. Click to start it again, right click for the voice" } else { "Start Spotify's DJ on the Spotify app. Right click for the voice" };
         let resp = self.sidebar_item(ui, Icon::Output, "DJ", false).on_hover_text(hint);
+        resp.context_menu(|ui| {
+            let voice = &mut self.dj_voice;
+            let mut changed = ui.checkbox(&mut voice.on, "Announce the songs").changed();
+            ui.horizontal(|ui| {
+                ui.label("DJ name");
+                changed |= ui.add(egui::TextEdit::singleline(&mut voice.name).hint_text("none").desired_width(110.0)).lost_focus();
+            });
+            ui.weak("Uses the voice of Windows");
+            if changed {
+                voice.save();
+            }
+        });
         if playing {
             let dot = pos2(resp.rect.right() - 24.0, resp.rect.center().y);
             ui.painter().circle_filled(dot, 4.0, self.theme.color(&["accent"], Color32::GREEN));
@@ -3258,6 +3274,13 @@ fn spawn_thumb_load(client: Arc<Client>, tx: mpsc::UnboundedSender<Msg>, url: St
 impl eframe::App for GuiApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.tray_logic(ctx);
+        let dj = self.app.playing_dj();
+        let playback = self.app.playback.as_ref();
+        let playing = playback.is_some_and(|p| p.is_playing);
+        let item = playback.and_then(|p| p.item.as_ref());
+        let artists = item.map(|t| t.artist_names()).unwrap_or_default();
+        let song = item.map(|t| (t.id.as_deref().unwrap_or(&t.uri), t.name.as_str(), artists.as_str()));
+        self.dj_voice.observe(dj, playing, song);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
