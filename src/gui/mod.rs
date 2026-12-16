@@ -1481,12 +1481,13 @@ impl GuiApp {
         let playing = self.app.playing_dj();
         let hint = if playing { "The DJ is playing. Click to start it again, right click for the voice" } else { "Start Spotify's DJ on the Spotify app. Right click for the voice" };
         let resp = self.sidebar_item(ui, Icon::Output, "DJ", false).on_hover_text(hint);
-        resp.context_menu(|ui| {
+        // Stays open while the fields are used: only a click outside closes it.
+        egui::Popup::context_menu(&resp).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
             let voice = &mut self.dj_voice;
             let mut changed = ui.checkbox(&mut voice.on, "Announce the songs").changed();
             egui::Grid::new("dj voice").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label("DJ name");
-                changed |= ui.add(egui::TextEdit::singleline(&mut voice.name).hint_text("none").desired_width(160.0)).lost_focus();
+                changed |= ui.add(egui::TextEdit::singleline(&mut voice.name).hint_text("none").desired_width(160.0)).changed();
                 ui.end_row();
                 ui.label("Volume");
                 changed |= ui.add(egui::Slider::new(&mut voice.volume, 0..=100).suffix(" %")).drag_stopped();
@@ -1495,7 +1496,7 @@ impl GuiApp {
                 changed |= ui
                     .add(egui::TextEdit::singleline(&mut voice.piper).hint_text("empty: voice of Windows").desired_width(160.0))
                     .on_hover_text("A folder with piper.exe and a voice (.onnx) from github.com/rhasspy/piper")
-                    .lost_focus();
+                    .changed();
                 ui.end_row();
             });
             changed |= ui.checkbox(&mut voice.duck, "Turn the music down while the DJ speaks").changed();
