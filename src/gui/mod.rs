@@ -1543,11 +1543,26 @@ impl GuiApp {
         resp.context_menu(|ui| {
             let voice = &mut self.dj_voice;
             let mut changed = ui.checkbox(&mut voice.on, "Announce the songs").changed();
-            ui.horizontal(|ui| {
+            egui::Grid::new("dj voice").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label("DJ name");
-                changed |= ui.add(egui::TextEdit::singleline(&mut voice.name).hint_text("none").desired_width(110.0)).lost_focus();
+                changed |= ui.add(egui::TextEdit::singleline(&mut voice.name).hint_text("none").desired_width(160.0)).lost_focus();
+                ui.end_row();
+                ui.label("Volume");
+                changed |= ui.add(egui::Slider::new(&mut voice.volume, 0..=100).suffix(" %")).drag_stopped();
+                ui.end_row();
+                ui.label("Piper folder");
+                changed |= ui
+                    .add(egui::TextEdit::singleline(&mut voice.piper).hint_text("empty: voice of Windows").desired_width(160.0))
+                    .on_hover_text("A folder with piper.exe and a voice (.onnx) from github.com/rhasspy/piper")
+                    .lost_focus();
+                ui.end_row();
             });
-            ui.weak("Uses the voice of Windows");
+            changed |= ui.checkbox(&mut voice.duck, "Turn the music down while the DJ speaks").changed();
+            match voice.piper_ready() {
+                Some(true) => ui.weak("Speaks with Piper"),
+                Some(false) => ui.colored_label(Color32::from_rgb(230, 120, 80), "No piper.exe and .onnx voice in that folder"),
+                None => ui.weak("Speaks with the voice of Windows"),
+            };
             if changed {
                 voice.save();
             }
@@ -3281,6 +3296,10 @@ impl eframe::App for GuiApp {
         let artists = item.map(|t| t.artist_names()).unwrap_or_default();
         let song = item.map(|t| (t.id.as_deref().unwrap_or(&t.uri), t.name.as_str(), artists.as_str()));
         self.dj_voice.observe(dj, playing, song);
+        if let Some(volume) = self.dj_voice.duck_volume(self.app.volume()) {
+            let actions = self.app.set_volume_to(volume);
+            self.run(actions);
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
