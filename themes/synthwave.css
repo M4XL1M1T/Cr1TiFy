@@ -43,7 +43,7 @@
 .icon:hover  { color: var(--accent2); }
 .icon.active { color: var(--accent); }
 
-.button           { background: rgba(255, 255, 255, 0.10); color: var(--text); border-radius: 16px; }
+.button           { background: rgba(255, 255, 255, 0.10); color: var(--text); border-radius: 6px; }
 .button:hover     { background: rgba(255, 62, 165, 0.35); }
 .button-primary   { background: var(--accent); color: var(--on-accent, #ffffff); border-radius: 50%; }
 .button-primary:hover { background: var(--accent-hover, #ff6bbb); }
@@ -53,7 +53,7 @@
 .slider-fill:hover { background: var(--accent); }
 .slider-knob  { background: #ffffff; }
 
-.input       { background: rgba(255, 255, 255, 0.10); color: var(--text); border-radius: 22px; }
+.input       { background: rgba(255, 255, 255, 0.10); color: var(--text); border-radius: 8px; }
 .popup       { background: #231048; color: var(--text); border-radius: 12px; }
 .lyrics      { background: linear-gradient(to bottom, #6b2fb5, #1d0a40); color: #ffffff; }
 .lyrics-dim  { color: rgba(255, 255, 255, 0.45); }

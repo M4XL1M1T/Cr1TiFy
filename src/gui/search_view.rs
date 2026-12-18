@@ -9,6 +9,8 @@ use crate::models::SearchResults;
 const SUGGEST_DELAY: Duration = Duration::from_millis(250);
 const ROW_HEIGHT: f32 = 40.0;
 const FIELD_HEIGHT: f32 = 26.0;
+/// The corners of the search field: soft, not a pill.
+const FIELD_RADIUS: f32 = 6.0;
 /// How many suggestions of each kind are shown.
 const PER_KIND: [(Kind, usize); 4] = [(Kind::Artist, 2), (Kind::Track, 4), (Kind::Album, 2), (Kind::Playlist, 2)];
 
@@ -172,9 +174,9 @@ impl GuiApp {
         }
 
         let painter = ui.painter();
-        painter.rect_filled(field, FIELD_HEIGHT / 2.0, Color32::from_white_alpha(if had_focus { 30 } else { 18 }));
+        painter.rect_filled(field, FIELD_RADIUS, Color32::from_white_alpha(if had_focus { 30 } else { 18 }));
         if had_focus {
-            painter.rect_stroke(field, FIELD_HEIGHT / 2.0, Stroke::new(1.0, accent), egui::StrokeKind::Inside);
+            painter.rect_stroke(field, FIELD_RADIUS, Stroke::new(1.0, accent), egui::StrokeKind::Inside);
         }
         icons::paint(painter, Rect::from_center_size(pos2(field.left() + 15.0, field.center().y), vec2(14.0, 14.0)), Icon::Search, muted, false);
         let inner = Rect::from_min_max(pos2(field.left() + 30.0, field.top()), pos2(field.right() - 28.0, field.bottom()));

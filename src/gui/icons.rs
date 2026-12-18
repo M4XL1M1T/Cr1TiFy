@@ -247,12 +247,17 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32, filled: 
             line(&[(0.62, 0.20), (0.86, 0.80)]);
         }
         Icon::Settings => {
-            painter.circle_stroke(p(0.5, 0.5), side * 0.17, stroke);
+            // A gear: eight teeth on a ring, and the hole in the middle.
+            let mut outline = Vec::with_capacity(33);
             for i in 0..8 {
                 let a = i as f32 / 8.0 * std::f32::consts::TAU;
-                let (c, s) = (a.cos(), a.sin());
-                line(&[(0.5 + 0.26 * c, 0.5 + 0.26 * s), (0.5 + 0.38 * c, 0.5 + 0.38 * s)]);
+                for (r, d) in [(0.31, -0.30), (0.43, -0.17), (0.43, 0.17), (0.31, 0.30)] {
+                    outline.push(p(0.5 + r * (a + d).cos(), 0.5 + r * (a + d).sin()));
+                }
             }
+            outline.push(outline[0]);
+            painter.add(Shape::line(outline, stroke));
+            painter.circle_stroke(p(0.5, 0.5), side * 0.13, stroke);
         }
         Icon::Stats => {
             bar(0.19, 0.55, 0.31, 0.84);
@@ -304,8 +309,15 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32, filled: 
             bar(0.50, 0.46, 0.80, 0.70);
         }
         Icon::User => {
-            painter.circle_stroke(p(0.5, 0.34), side * 0.17, stroke);
-            line(&[(0.16, 0.86), (0.20, 0.66), (0.80, 0.66), (0.84, 0.86)]);
+            // Head and rounded shoulders.
+            painter.circle_stroke(p(0.5, 0.32), side * 0.18, stroke);
+            let shoulders: Vec<(f32, f32)> = (0..=12)
+                .map(|i| {
+                    let a = std::f32::consts::PI + i as f32 * std::f32::consts::PI / 12.0;
+                    (0.5 + 0.34 * a.cos(), 0.88 + 0.26 * a.sin())
+                })
+                .collect();
+            line(&shoulders);
         }
     }
 }

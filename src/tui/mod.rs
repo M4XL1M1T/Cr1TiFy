@@ -8,7 +8,13 @@ pub mod app;
 pub mod cover;
 pub mod ui;
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::{
+        Arc, LazyLock,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Duration,
+};
 
 use ratatui::{
     DefaultTerminal,
@@ -30,6 +36,10 @@ const POLL_EVERY_TICKS: u32 = 12;
 /// Spotify needs a moment before the state reflects a command.
 const REFRESH_DELAY: Duration = Duration::from_millis(400);
 const PAGE: u32 = 50;
+/// The number of the newest volume change. Only the newest one is still sent.
+static VOLUME_TURN: AtomicU64 = AtomicU64::new(0);
+/// Lets one volume request at a time through to Spotify.
+static VOLUME_LOCK: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
 
 /// Runs the UI until the user quits. Restores the terminal on the way out, also on errors.
 pub async fn run(client: Client) -> Result<()> {
@@ -128,7 +138,22 @@ pub fn spawn_playback_poll(client: Arc<Client>, tx: mpsc::UnboundedSender<Msg>, 
 }
 
 pub fn dispatch(client: Arc<Client>, tx: mpsc::UnboundedSender<Msg>, action: Action) {
+    // Numbered when it is sent off, not when its task happens to start.
+    let volume_turn = matches!(action, Action::SetVolume(_)).then(|| VOLUME_TURN.fetch_add(1, Ordering::SeqCst) + 1);
     tokio::spawn(async move {
+        // Volume changes go one after the other, and one that a newer one has overtaken is not
+        // sent at all. Before, a dragged slider sent many requests at once and an old one could
+        // arrive last, so the speaker ended on another volume than the slider showed.
+        let _volume_lock = match volume_turn {
+            Some(turn) => {
+                let lock = VOLUME_LOCK.lock().await;
+                if VOLUME_TURN.load(Ordering::SeqCst) != turn {
+                    return;
+                }
+                Some(lock)
+            }
+            None => None,
+        };
         let refresh = action.changes_playback();
         match execute(&client, action).await {
             Ok(Some(msg)) => {

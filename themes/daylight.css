@@ -42,7 +42,7 @@
 .icon:hover  { color: #000000; }
 .icon.active { color: var(--accent); }
 
-.button           { background: #e4e4e4; color: var(--text); border-radius: 16px; }
+.button           { background: #e4e4e4; color: var(--text); border-radius: 6px; }
 .button:hover     { background: #d6d6d6; }
 .button-primary   { background: var(--accent); color: var(--on-accent, #ffffff); border-radius: 50%; }
 .button-primary:hover { background: var(--accent-hover, #118a3f); }
@@ -52,7 +52,7 @@
 .slider-fill:hover { background: var(--accent); }
 .slider-knob  { background: #191414; }
 
-.input       { background: #ececec; color: var(--text); border-radius: 22px; }
+.input       { background: #ececec; color: var(--text); border-radius: 8px; }
 .popup       { background: #ffffff; color: var(--text); border-radius: 8px; }
 .lyrics      { background: linear-gradient(to bottom, #1f8a4c, #0f4a28); color: #ffffff; }
 .lyrics-dim  { color: rgba(255, 255, 255, 0.45); }

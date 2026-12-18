@@ -2533,12 +2533,11 @@ impl GuiApp {
         let w = rect.width();
         let pad = 18.0;
         if self.spotube() {
-            let part = |from: f32, to: f32| Rect::from_min_max(pos2(rect.left() + w * from, rect.top()), pos2(rect.left() + w * to, rect.bottom()));
             let left = Rect::from_min_max(pos2(rect.left() + pad, rect.top()), pos2(rect.left() + w * 0.29, rect.bottom()));
             // Six icons below, and above them the slider of the same width with the speaker.
             let right_start = (rect.left() + w * 0.71).min(rect.right() - pad - 7.0 * (ICON_CELL + ICON_GAP));
             let right = Rect::from_min_max(pos2(right_start, rect.top()), pos2(rect.right() - pad, rect.bottom()));
-            let center = part(0.30, 0.70).with_max_x((rect.left() + w * 0.70).min(right_start - 8.0));
+            let center = centered_part(rect, w, right_start);
             ui.scope_builder(UiBuilder::new().max_rect(left), |ui| self.player_left(ui));
             ui.scope_builder(UiBuilder::new().max_rect(center), |ui| self.player_center_spotube(ui));
             ui.scope_builder(UiBuilder::new().max_rect(right), |ui| self.player_right_spotube(ui));
@@ -2549,7 +2548,7 @@ impl GuiApp {
         let left = Rect::from_min_max(pos2(rect.left() + pad, rect.top()), pos2(rect.left() + w * 0.29, rect.bottom()));
         let right_start = (rect.left() + w * 0.71).min(rect.right() - pad - PLAYER_RIGHT_MIN);
         let right = Rect::from_min_max(pos2(right_start, rect.top()), pos2(rect.right() - pad, rect.bottom()));
-        let center = Rect::from_min_max(pos2(rect.left() + w * 0.30, rect.top()), pos2((rect.left() + w * 0.70).min(right_start - 8.0), rect.bottom()));
+        let center = centered_part(rect, w, right_start);
         ui.scope_builder(UiBuilder::new().max_rect(left), |ui| self.player_left(ui));
         ui.scope_builder(UiBuilder::new().max_rect(center), |ui| self.player_center(ui));
         ui.scope_builder(UiBuilder::new().max_rect(right), |ui| self.player_right(ui));
@@ -2689,8 +2688,8 @@ impl GuiApp {
         let position = Rect::from_center_size(pos2(area.center().x, line + 28.0), vec2(area.width().min(560.0), 18.0));
         let centered = egui::Layout::left_to_right(Align::Center);
 
-        // Four icons of 30, a 40 px play button and four gaps of 8.
-        let total = 4.0 * 30.0 + 40.0 + 4.0 * 8.0;
+        // The cells of shuffle, previous, the 40 px play button, next, repeat and four gaps of 8.
+        let total = (22.0 + 2.0 * ICON_MARGIN) * 2.0 + (20.0 + 2.0 * ICON_MARGIN) * 2.0 + 40.0 + 4.0 * 8.0;
         let controls = Rect::from_center_size(controls.center(), vec2(total, 40.0));
         ui.scope_builder(UiBuilder::new().max_rect(controls).layout(centered), |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
@@ -2776,8 +2775,8 @@ impl GuiApp {
         painter.text(pos2(slider_row.left(), mid - 5.0), Align2::LEFT_CENTER, format_duration(pos), times.clone(), muted);
         painter.text(pos2(slider_row.right(), mid - 5.0), Align2::RIGHT_CENTER, format_duration(duration), times, muted);
 
-        // Four icons of 30, the play icon of 40 and four gaps of 10.
-        let total = 4.0 * 30.0 + 40.0 + 4.0 * 10.0;
+        // The cells of shuffle, previous, the play icon, next, repeat and four gaps of 10.
+        let total = (22.0 + 2.0 * ICON_MARGIN) * 2.0 + (20.0 + 2.0 * ICON_MARGIN) * 2.0 + (30.0 + 2.0 * ICON_MARGIN) + 4.0 * 10.0;
         let controls = Rect::from_center_size(pos2(area.center().x, mid + 19.0), vec2(total, 40.0));
         ui.scope_builder(UiBuilder::new().max_rect(controls).layout(centered), |ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
@@ -3234,6 +3233,15 @@ const PLAYER_RIGHT_MIN: f32 = 296.0;
 const TOAST_SECS: f32 = 4.0;
 const TOAST_ERROR_SECS: f32 = 8.0;
 
+/// The middle part of the player bar: always centered on the middle of the window, so the
+/// controls sit in the middle in every size. It is as wide as 40 % of the bar, and narrower
+/// when the right side needs the room (then it shrinks on both sides, it does not move).
+fn centered_part(bar: Rect, width: f32, right_start: f32) -> Rect {
+    let cx = bar.center().x;
+    let half = (width * 0.20).min(right_start - 8.0 - cx).max(0.0);
+    Rect::from_min_max(pos2(cx - half, bar.top()), pos2(cx + half, bar.bottom()))
+}
+
 /// A thin line across the sidebar that sets one group of entries apart from the next.
 fn divider(ui: &mut egui::Ui) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
@@ -3596,6 +3604,17 @@ mod tests {
         let up = shortcut_actions(&mut app, &only(egui::Key::ArrowUp, true));
         assert_eq!(up.len(), 1);
         assert_eq!(app.volume(), Some((before + 5).min(100)));
+    }
+
+    #[test]
+    fn the_player_controls_stay_in_the_middle_of_the_window_in_every_size() {
+        for width in [700.0f32, 900.0, 1000.0, 1100.0, 1400.0, 1920.0] {
+            let bar = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 90.0));
+            let right_start = (width * 0.71).min(width - 18.0 - PLAYER_RIGHT_MIN);
+            let part = centered_part(bar, width, right_start);
+            assert!((part.center().x - width / 2.0).abs() < 0.01, "width {width}: the middle part is off center");
+            assert!(part.right() <= right_start, "width {width}: the middle part runs into the right side");
+        }
     }
 
     #[tokio::test]

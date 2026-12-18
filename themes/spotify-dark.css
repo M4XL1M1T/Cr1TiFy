@@ -57,7 +57,7 @@
 .icon:hover  { color: var(--text); }
 .icon.active { color: var(--accent); }
 
-.button           { background: rgba(255, 255, 255, 0.12); color: var(--text); border-radius: 16px; }
+.button           { background: rgba(255, 255, 255, 0.12); color: var(--text); border-radius: 6px; }
 .button:hover     { background: rgba(255, 255, 255, 0.22); }
 .button-primary   { background: transparent; border-color: var(--text); color: var(--text); border-radius: 50%; }
 .button-primary:hover { background: rgba(255, 255, 255, 0.15); }
@@ -67,7 +67,7 @@
 .slider-fill:hover { background: var(--accent); }
 .slider-knob  { background: var(--text); }
 
-.input       { background: rgba(255, 255, 255, 0.12); color: var(--text); border-radius: 22px; }
+.input       { background: rgba(255, 255, 255, 0.12); color: var(--text); border-radius: 8px; }
 .popup       { background: #2a2a2a; color: var(--text); border-radius: 8px; }
 .lyrics      { background: linear-gradient(to bottom, #4a4a4a, #1c1c1c); color: #ffffff; }
 .lyrics-dim  { color: rgba(255, 255, 255, 0.45); }

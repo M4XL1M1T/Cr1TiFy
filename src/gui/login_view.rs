@@ -427,7 +427,7 @@ impl LoginScreen {
                             cancel = true;
                         }
                     } else {
-                        let button = egui::Button::new(rich("Log in with Spotify", 15.0, Color32::BLACK)).fill(accent).corner_radius(19.0);
+                        let button = egui::Button::new(rich("Log in with Spotify", 15.0, Color32::BLACK)).fill(accent).corner_radius(8.0);
                         if ui.add_sized([240.0, 40.0], button).clicked() {
                             start = true;
                         }
